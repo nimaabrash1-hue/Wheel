@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>گردونه شانس | پکیج لاغری</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: Tahoma, sans-serif; }
+  body { background: linear-gradient(135deg,#1a0533,#3b0764,#1a0533); min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:20px; color:#fff; }
+  h1 { font-size:22px; margin:10px 0; color:#fbbf24; text-shadow:0 0 20px rgba(251,191,36,.5); }
+  .price-box { background:rgba(255,255,255,.08); border:1px solid #fbbf24; border-radius:14px; padding:12px 22px; margin:12px 0; text-align:center; }
+  .price-box b { color:#fbbf24; font-size:20px; }
+  #wheelWrap { position:relative; width:320px; height:320px; margin:20px 0; }
+  canvas { width:320px; height:320px; }
+  #pointer { position:absolute; top:-14px; left:50%; transform:translateX(-50%); font-size:34px; color:#fbbf24; text-shadow:0 2px 6px #000; z-index:2; }
+  #centerDot { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:60px; height:60px; background:#fbbf24; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#1a0533; font-weight:bold; z-index:2; font-size:13px; }
+  #form, #resultBox { width:100%; max-width:340px; }
+  input { width:100%; padding:13px; border-radius:12px; border:1px solid #7c3aed; background:rgba(255,255,255,.1); color:#fff; font-size:16px; text-align:center; outline:none; }
+  input::placeholder { color:#c4b5fd; }
+  button { width:100%; margin-top:12px; padding:14px; border:none; border-radius:12px; background:linear-gradient(90deg,#f59e0b,#fbbf24); color:#1a0533; font-size:18px; font-weight:bold; cursor:pointer; transition:.2s; }
+  button:active { transform:scale(.97); }
+  button:disabled { background:#555; color:#999; cursor:not-allowed; }
+  #msg { margin-top:10px; font-size:14px; color:#f87171; text-align:center; min-height:20px; }
+  #resultBox { display:none; background:rgba(255,255,255,.1); border-radius:16px; padding:20px; text-align:center; margin-top:10px; }
+  #resultBox .prize { font-size:22px; font-weight:bold; color:#fbbf24; margin:8px 0; }
+  #waBtn { display:block; text-decoration:none; margin-top:14px; padding:14px; border-radius:12px; background:#25d366; color:#fff; font-size:16px; font-weight:bold; }
+  .code { font-size:13px; color:#a78bfa; margin-top:8px; direction:ltr; }
+  .note { font-size:12px; color:#c4b5fd; margin-top:16px; text-align:center; max-width:340px; line-height:1.8; }
+</style>
+</head>
+<body>
+
+<h1>🎡 گردونه شانس ویژه</h1>
+<div class="price-box">
+  پکیج رژیم لاغری + ورزش در منزل + پشتیبانی<br>
+  <b>۸۹۵٬۰۰۰ تومان</b>
+</div>
+
+<div id="wheelWrap">
+  <div id="pointer">▼</div>
+  <canvas id="wheel" width="640" height="640"></canvas>
+  <div id="centerDot">بچرخان!</div>
+</div>
+
+<div id="form">
+  <input id="phone" type="tel" maxlength="11" placeholder="شماره موبایل (مثلاً 0912...)" />
+  <div id="msg"></div>
+  <button id="spinBtn" onclick="spin()">شروع چرخش 🎯</button>
+</div>
+
+<div id="resultBox">
+  <div>نتیجه شما:</div>
+  <div class="prize" id="prizeText"></div>
+  <div class="code" id="verifyCode"></div>
+  <a id="waBtn" href="#" target="_blank">ارسال نتیجه در واتساپ 📲</a>
+</div>
+
+<p class="note">هر شماره موبایل فقط یک بار می‌تواند گردونه را بچرخاند. جوایز: تخفیف ۱۰٪، ۲۰٪، ۳۰٪، پکیج دمنوش لاغری 🌿</p>
+
+<script>
+// ⚠️ شماره واتساپ فروشنده را اینجا وارد کنید (با کد کشور، بدون +)
+const SELLER_WHATSAPP = "989120000000";
+
+const SEGMENTS = [
+  { label: "تخفیف ۱۰٪", color: "#7c3aed", weight: 30 },
+  { label: "پوچ 😅",     color: "#4c1d95", weight: 25 },
+  { label: "تخفیف ۲۰٪", color: "#a855f7", weight: 20 },
+  { label: "دمنوش لاغری 🌿", color: "#f59e0b", weight: 15 },
+  { label: "تخفیف ۳۰٪", color: "#fbbf24", weight: 5 },
+  { label: "پوچ 😅",     color: "#4c1d95", weight: 5 }
+];
+
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const N = SEGMENTS.length, ARC = 2*Math.PI/N;
+
+function draw(rot){
+  ctx.clearRect(0,0,640,640);
+  for(let i=0;i<N;i++){
+    ctx.beginPath();
+    ctx.moveTo(320,320);
+    ctx.arc(320,320,310, rot+i*ARC, rot+(i+1)*ARC);
+    ctx.fillStyle = SEGMENTS[i].color;
+    ctx.fill();
+    ctx.strokeStyle = "#1a0533"; ctx.lineWidth=4; ctx.stroke();
+    ctx.save();
+    ctx.translate(320,320);
+    ctx.rotate(rot+(i+0.5)*ARC);
+    ctx.textAlign="right"; ctx.fillStyle="#fff";
+    ctx.font="bold 30px Tahoma";
+    ctx.fillText(SEGMENTS[i].label, 285, 10);
+    ctx.restore();
+  }
+}
+draw(0);
+
+function pickIndex(){
+  const total = SEGMENTS.reduce((s,x)=>s+x.weight,0);
+  let r = Math.random()*total;
+  for(let i=0;i<N;i++){ if((r-=SEGMENTS[i].weight)<0) return i; }
+  return N-1;
+}
+
+function makeCode(phone, idx){
+  const raw = phone + "|" + idx + "|" + Date.now() + "|hoosha-wheel";
+  let h = 5381;
+  for(const c of raw) h = ((h<<5)+h+c.charCodeAt(0))>>>0;
+  return "HS-" + h.toString(36).toUpperCase();
+}
+
+let spinning = false;
+
+function spin(){
+  if(spinning) return;
+  const phone = document.getElementById("phone").value.trim();
+  const msg = document.getElementById("msg");
+
+  if(!/^09\d{9}$/.test(phone)){
+    msg.textContent = "لطفاً شماره موبایل معتبر وارد کنید (مثلاً 09123456789)";
+    return;
+  }
+
+  const key = "wheel_lock_" + phone;
+  const fpKey = "wheel_fp_" + (navigator.userAgent + screen.width).length;
+  if(localStorage.getItem(key) || localStorage.getItem(fpKey)){
+    msg.textContent = "⚠️ شما قبلاً با این شماره/دستگاه شانس خود را امتحان کرده‌اید.";
+    return;
+  }
+
+  msg.textContent = "";
+  spinning = true;
+  document.getElementById("spinBtn").disabled = true;
+
+  const idx = pickIndex();
+  const targetRot = (-Math.PI/2) - (idx+0.5)*ARC;
+  const spins = 6*2*Math.PI;
+  const start = performance.now(), dur = 5000;
+  const startRot = 0;
+
+  function frame(t){
+    const p = Math.min((t-start)/dur, 1);
+    const ease = 1 - Math.pow(1-p, 4);
+    const rot = startRot + (spins + targetRot - startRot) * ease;
+    draw(rot);
+    if(p<1) requestAnimationFrame(frame);
+    else finish(phone, idx);
+  }
+  requestAnimationFrame(frame);
+}
+
+function finish(phone, idx){
+  localStorage.setItem("wheel_lock_"+phone, "1");
+  localStorage.setItem("wheel_fp_"+(navigator.userAgent+screen.width).length, "1");
+
+  const prize = SEGMENTS[idx].label;
+  const code = makeCode(phone, idx);
+  document.getElementById("form").style.display = "none";
+  const box = document.getElementById("resultBox");
+  box.style.display = "block";
+  document.getElementById("prizeText").textContent = "🎉 " + prize + " 🎉";
+  document.getElementById("verifyCode").textContent = "کد تأیید: " + code;
+
+  const text = "سلام! من در گردونه شانس برنده شدم 🎡\n"
+    + "جایزه: " + prize + "\n"
+    + "شماره من: " + phone + "\n"
+    + "کد تأیید: " + code + "\n"
+    + "پکیج رژیم لاغری و ورزش در منزل (۸۹۵ هزار تومان)";
+  document.getElementById("waBtn").href =
+    "https://wa.me/" + SELLER_WHATSAPP + "?text=" + encodeURIComponent(text);
+}
+</script>
+</body>
+</html>
